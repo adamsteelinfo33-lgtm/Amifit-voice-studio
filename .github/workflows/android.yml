@@ -1,0 +1,27 @@
+# Builds an installable Android APK. Run it once from the Actions tab; the app loads the online version.
+name: Build Android app
+on:
+  workflow_dispatch:
+  push:
+    tags: ['shell-v*']
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: 21 }
+      - working-directory: mobile
+        run: |
+          npm install
+          npm run prepare-www
+          npx cap add android
+          mkdir -p assets && cp icon.png assets/icon-only.png && cp icon.png assets/icon-foreground.png && cp icon.png assets/splash.png
+          npx capacitor-assets generate --android --iconBackgroundColor '#0b0d12' --splashBackgroundColor '#0b0d12' || true
+          sed -i 's#<uses-permission android:name="android.permission.INTERNET" />#<uses-permission android:name="android.permission.INTERNET" />\n    <uses-permission android:name="android.permission.RECORD_AUDIO" />\n    <uses-permission android:name="android.permission.MODIFY_AUDIO_SETTINGS" />\n    <uses-permission android:name="android.permission.CAMERA" />#' android/app/src/main/AndroidManifest.xml
+          npx cap sync android
+          cd android && ./gradlew assembleDebug
+      - uses: actions/upload-artifact@v4
+        with: { name: amifit-android-apk, path: mobile/android/app/build/outputs/apk/debug/*.apk }

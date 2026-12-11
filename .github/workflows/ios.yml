@@ -1,0 +1,24 @@
+# Prepares the iOS (Xcode) project and checks that it compiles for the simulator.
+# Installing on a real iPhone or publishing to the App Store needs an Apple Developer account and signing in Xcode.
+name: Build iOS project
+on: { workflow_dispatch: {} }
+jobs:
+  ios:
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - working-directory: mobile
+        run: |
+          npm install
+          npm run prepare-www
+          npx cap add ios
+          mkdir -p assets && cp icon.png assets/icon-only.png && cp icon.png assets/splash.png
+          npx capacitor-assets generate --ios --iconBackgroundColor '#0b0d12' --splashBackgroundColor '#0b0d12' || true
+          /usr/libexec/PlistBuddy -c "Add :NSMicrophoneUsageDescription string 'Amifit voice Studio uses the microphone to record your voice.'" ios/App/App/Info.plist || true
+          /usr/libexec/PlistBuddy -c "Add :NSCameraUsageDescription string 'Amifit voice Studio uses the camera for lip-sync video.'" ios/App/App/Info.plist || true
+          npx cap sync ios
+          xcodebuild -project ios/App/App.xcodeproj -scheme App -sdk iphonesimulator -configuration Debug CODE_SIGNING_ALLOWED=NO build | tail -20
+      - uses: actions/upload-artifact@v4
+        with: { name: amifit-ios-xcode-project, path: mobile/ios }

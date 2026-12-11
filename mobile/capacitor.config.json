@@ -1,0 +1,18 @@
+{
+  "appId": "app.amifit.voicestudio",
+  "appName": "Amifit voice Studio",
+  "webDir": "www",
+  "server": {
+    "url": "https://adamsteelinfo33-lgtm.github.io/amifit-voice-studio/",
+    "cleartext": false,
+    "androidScheme": "https"
+  },
+  "android": {
+    "backgroundColor": "#0b0d12",
+    "allowMixedContent": false
+  },
+  "ios": {
+    "backgroundColor": "#0b0d12",
+    "contentInset": "always"
+  }
+}

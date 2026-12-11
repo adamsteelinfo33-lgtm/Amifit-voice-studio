@@ -1,0 +1,277 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Amifit voice Studio</title>
+<meta name="claude:search" content="Amifit voice Studio is a browser music studio with a multitrack step sequencer and piano roll, a two-deck DJ mixer, a large synthesized sample library including Persian and Middle Eastern instruments, and multilingual text-to-speech voices. It has an AI hub that composes, auto-mixes, masters and arranges songs, designs new samples and voices, and lip-syncs voices onto photos. Dark hardware-style interface in Persian and English, similar to a DAW like FL Studio combined with DJ software.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Vazirmatn:wght@300;400;500;700;800&display=swap">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div id="powerOv" class="power-ov">
+  <div class="power-card">
+    <div class="logo-big" aria-hidden="true"><svg viewBox="0 0 120 120"><defs><linearGradient id="lg" x1="0" x2="1"><stop offset="0" stop-color="#3be8ff"/><stop offset="1" stop-color="#ff5d73"/></linearGradient></defs><circle cx="60" cy="60" r="54" fill="none" stroke="url(#lg)" stroke-width="4"/><g fill="url(#lg)"><rect x="26" y="50" width="7" height="20" rx="3.5"/><rect x="38" y="38" width="7" height="44" rx="3.5"/><rect x="50" y="26" width="7" height="68" rx="3.5"/><rect x="62" y="34" width="7" height="52" rx="3.5"/><rect x="74" y="44" width="7" height="32" rx="3.5"/><rect x="86" y="52" width="7" height="16" rx="3.5"/></g></svg></div>
+    <h1>Amifit voice Studio</h1>
+    <p data-i="powerSub"></p>
+    <button id="power" class="btn big" data-i="power"></button>
+    <small data-i="sampleNote"></small>
+  </div>
+</div>
+
+<header class="top">
+  <div class="brand"><svg viewBox="0 0 120 120" aria-hidden="true"><circle cx="60" cy="60" r="52" fill="none" stroke="#3be8ff" stroke-width="8"/><g fill="#ff5d73"><rect x="36" y="44" width="10" height="32" rx="5"/><rect x="55" y="30" width="10" height="60" rx="5"/><rect x="74" y="44" width="10" height="32" rx="5"/></g></svg><div><b>Amifit voice Studio</b><small data-i="appSub"></small></div></div>
+  <div class="transport">
+    <button id="btnPlay" class="tbtn play" data-tt="play" aria-label="play"><svg viewBox="0 0 24 24"><path d="M7 5l12 7-12 7z"/></svg></button>
+    <button id="btnStop" class="tbtn" data-tt="stopT" aria-label="stop"><svg viewBox="0 0 24 24"><rect x="6" y="6" width="12" height="12" rx="1.5"/></svg></button>
+    <div class="lcd"><span id="posDisp">1.1</span><small id="projTitle"></small></div>
+    <div class="seg"><button id="modePat" class="on" data-i="pattern"></button><button id="modeSong" data-i="song"></button></div>
+    <label class="fld">BPM<input id="bpm" type="number" min="40" max="220" step="1"></label>
+    <label class="fld"><span data-i="swing"></span><input id="swing" type="number" min="0" max="60" step="1"></label>
+    <label class="fld"><span data-i="key"></span><select id="root"></select><select id="scale" class="wide"></select></label>
+    <label class="fld"><select id="meter"><option value="16">4/4</option><option value="12">6/8</option></select><select id="bars"><option value="1">1</option><option value="2">2</option><option value="4">4</option></select></label>
+  </div>
+  <div class="top-r">
+    <canvas id="spec" aria-hidden="true"></canvas>
+    <div id="mMeter" class="mmeter" aria-hidden="true"><i></i></div>
+    <button id="btnUndo" class="tbtn sm" data-tt="undo" aria-label="undo"><svg viewBox="0 0 24 24"><path d="M9 7L4 12l5 5M4 12h11a5 5 0 010 10h-2" fill="none" stroke="currentColor" stroke-width="2"/></svg></button>
+    <button id="btnRedo" class="tbtn sm" data-tt="redo" aria-label="redo"><svg viewBox="0 0 24 24"><path d="M15 7l5 5-5 5M20 12H9a5 5 0 000 10h2" fill="none" stroke="currentColor" stroke-width="2"/></svg></button>
+    <button id="btnRec" class="btn rec"><i class="dot"></i><span data-i="recSet"></span></button>
+    <button id="btnExport" class="btn" data-i="export"></button>
+    <select id="uiLang" class="btn lang-t" data-tt="uiLang" aria-label="language"></select>
+  </div>
+</header>
+
+<nav class="vtabs" role="tablist">
+  <button class="vtab" data-v="studio" role="tab" data-i="vStudio"></button>
+  <button class="vtab" data-v="dj" role="tab" data-i="vDJ"></button>
+  <button class="vtab" data-v="voices" role="tab" data-i="vVoices"></button>
+  <button class="vtab" data-v="lipsync" role="tab" data-i="vLip"></button>
+  <button class="vtab ai" data-v="ai" role="tab" data-i="vAI"></button>
+</nav>
+
+<main>
+<!-- ============ STUDIO ============ -->
+<section id="v-studio" class="view studio">
+  <aside class="lib panel">
+    <div class="ph"><b data-i="library"></b><small id="libCount"></small></div>
+    <input id="libSearch" class="inp" type="search" data-pl="search">
+    <div id="libCats" class="chips"></div>
+    <div id="libList" class="lib-list"></div>
+  </aside>
+  <div class="work">
+    <div class="panel arr-wrap">
+      <div class="ph"><b data-i="arrangement"></b><small id="songLen"></small></div>
+      <div id="arrange" class="arrange" dir="ltr"></div>
+    </div>
+    <div class="panel rack-wrap">
+      <div class="ph"><b data-i="tracks"></b></div>
+      <div id="rack" class="rack"></div>
+    </div>
+    <div class="panel ed-wrap">
+      <div class="ph tabs"><button class="subtab on" data-pane="pane-editor" data-i="pianoRoll"></button><button class="subtab" data-pane="pane-mixer" data-i="mixer"></button></div>
+      <div id="pane-editor" class="subpane"><div id="editor"></div></div>
+      <div id="pane-mixer" class="subpane" hidden><div id="mixer" class="mixer" dir="ltr"></div></div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ DJ ============ -->
+<section id="v-dj" class="view dj" hidden>
+  <div class="waves panel" dir="ltr">
+    <canvas id="wfA" class="wf"></canvas>
+    <canvas id="wfB" class="wf"></canvas>
+  </div>
+  <div class="decks" dir="ltr">
+    <div id="dkA" class="deck panel a">
+      <div class="dk-top"><span class="dk-id">A</span><div class="dk-meta"><b class="dk-title"></b><span><em class="dk-bpm">—</em> BPM · <em class="dk-key">—</em> · <em class="dk-time">0:00</em></span></div></div>
+      <canvas id="ovA" class="ov"></canvas>
+      <div class="dk-body">
+        <div class="disc"><i></i></div>
+        <div class="pitch"><input id="tempoA" type="range" min="-16" max="16" step="0.1" value="0" class="vslider" aria-label="tempo A"><small data-i="tempo"></small></div>
+      </div>
+      <div class="dk-btns"><button class="pbtn dk-cue" data-i="cue"></button><button class="pbtn dk-play">▶ ❚❚</button><button class="pbtn dk-sync" data-i="sync"></button><button class="pbtn sm nudge-">−</button><button class="pbtn sm nudge+">+</button></div>
+      <div class="dk-row"><small data-i="hotcues"></small><button class="hc" style="--h:#ff5d73">1</button><button class="hc" style="--h:#ffd166">2</button><button class="hc" style="--h:#7cf29a">3</button><button class="hc" style="--h:#a0a8ff">4</button></div>
+      <div class="dk-row"><small data-i="loop"></small><button class="lp" data-beats="1">1</button><button class="lp" data-beats="2">2</button><button class="lp" data-beats="4">4</button><button class="lp" data-beats="8">8</button><button class="lp" data-beats="16">16</button><button class="lp-exit" data-i="exit"></button></div>
+    </div>
+    <div id="djMixer" class="djmix panel">
+      <div class="ch">
+        <div class="knob" data-k="dj.A.trim" data-min="0" data-max="2" data-v="1" data-def="1" data-tt="trim"></div>
+        <div class="knob" data-k="dj.A.high" data-min="-26" data-max="6" data-v="0" data-tt="high"></div>
+        <div class="knob" data-k="dj.A.mid" data-min="-26" data-max="6" data-v="0" data-tt="mid"></div>
+        <div class="knob" data-k="dj.A.low" data-min="-26" data-max="6" data-v="0" data-tt="low"></div>
+        <div class="knob fx" data-k="dj.A.filter" data-min="-1" data-max="1" data-v="0" data-tt="filter"></div>
+        <div class="knob fx" data-k="dj.A.echo" data-min="0" data-max="0.8" data-v="0" data-tt="echo"></div>
+        <div class="fader-wrap"><div id="vuA" class="vbar"><i></i></div><input class="fader" type="range" min="0" max="1.2" step="0.01" value="1" data-deck="A" aria-label="A"></div>
+      </div>
+      <div class="ch-labels"><small data-i="trim"></small><small data-i="high"></small><small data-i="mid"></small><small data-i="low"></small><small data-i="filter"></small><small data-i="echo"></small></div>
+      <div class="ch">
+        <div class="knob" data-k="dj.B.trim" data-min="0" data-max="2" data-v="1" data-def="1" data-tt="trim"></div>
+        <div class="knob" data-k="dj.B.high" data-min="-26" data-max="6" data-v="0" data-tt="high"></div>
+        <div class="knob" data-k="dj.B.mid" data-min="-26" data-max="6" data-v="0" data-tt="mid"></div>
+        <div class="knob" data-k="dj.B.low" data-min="-26" data-max="6" data-v="0" data-tt="low"></div>
+        <div class="knob fx" data-k="dj.B.filter" data-min="-1" data-max="1" data-v="0" data-tt="filter"></div>
+        <div class="knob fx" data-k="dj.B.echo" data-min="0" data-max="0.8" data-v="0" data-tt="echo"></div>
+        <div class="fader-wrap"><div id="vuB" class="vbar"><i></i></div><input class="fader" type="range" min="0" max="1.2" step="0.01" value="1" data-deck="B" aria-label="B"></div>
+      </div>
+      <div class="xf-wrap"><small>A</small><input id="xf" type="range" min="0" max="1" step="0.005" value="0.5" aria-label="crossfader"><small>B</small></div>
+      <button id="btnAutoMix" class="btn ai full" data-i="autoMixDJ"></button>
+    </div>
+    <div id="dkB" class="deck panel b">
+      <div class="dk-top"><span class="dk-id">B</span><div class="dk-meta"><b class="dk-title"></b><span><em class="dk-bpm">—</em> BPM · <em class="dk-key">—</em> · <em class="dk-time">0:00</em></span></div></div>
+      <canvas id="ovB" class="ov"></canvas>
+      <div class="dk-body">
+        <div class="pitch"><input id="tempoB" type="range" min="-16" max="16" step="0.1" value="0" class="vslider" aria-label="tempo B"><small data-i="tempo"></small></div>
+        <div class="disc"><i></i></div>
+      </div>
+      <div class="dk-btns"><button class="pbtn dk-cue" data-i="cue"></button><button class="pbtn dk-play">▶ ❚❚</button><button class="pbtn dk-sync" data-i="sync"></button><button class="pbtn sm nudge-">−</button><button class="pbtn sm nudge+">+</button></div>
+      <div class="dk-row"><small data-i="hotcues"></small><button class="hc" style="--h:#ff5d73">1</button><button class="hc" style="--h:#ffd166">2</button><button class="hc" style="--h:#7cf29a">3</button><button class="hc" style="--h:#a0a8ff">4</button></div>
+      <div class="dk-row"><small data-i="loop"></small><button class="lp" data-beats="1">1</button><button class="lp" data-beats="2">2</button><button class="lp" data-beats="4">4</button><button class="lp" data-beats="8">8</button><button class="lp" data-beats="16">16</button><button class="lp-exit" data-i="exit"></button></div>
+    </div>
+  </div>
+  <div class="panel djbrowse">
+    <div class="ph"><b data-i="browser"></b><small data-i="djHint"></small></div>
+    <label id="djDrop" class="drop"><span data-i="djDrop"></span> <u data-i="chooseFile"></u><input id="djFile" type="file" accept="audio/*" multiple hidden></label>
+    <div id="djList" class="djlist"></div>
+  </div>
+</section>
+
+<!-- ============ VOICES ============ -->
+<section id="v-voices" class="view voices" hidden>
+  <aside class="panel langs">
+    <div class="ph"><b data-i="languages"></b></div>
+    <input id="langSearch" class="inp" type="search" data-pl="langSearch">
+    <div id="langList" class="lang-list"></div>
+  </aside>
+  <div class="vmain">
+    <div class="panel">
+      <div class="ph"><b data-i="vVoices"></b><small id="vClaudeNote"></small></div>
+      <label class="lbl" data-i="text"></label>
+      <textarea id="vText" class="inp" rows="3" data-pl="textPh"></textarea>
+      <div id="phrases" class="chips"></div>
+      <div class="grid3">
+        <label class="lbl"><span data-i="engine"></span><select id="vEngine" class="inp"><option value="browser" data-i="engBrowser"></option><option value="claude" data-i="engClaude"></option></select></label>
+        <label class="lbl"><span data-i="voice"></span><select id="vVoice" class="inp"></select></label>
+        <label class="lbl">Claude<select id="vClaudeVoice" class="inp"><option value="airy">Airy</option><option value="buttery">Buttery</option><option value="glassy">Glassy</option><option value="rounded">Rounded</option></select></label>
+        <label class="lbl"><span data-i="pitch"></span><input id="vPitch" type="range" min="0.1" max="2" step="0.05" value="1"></label>
+        <label class="lbl"><span data-i="rate"></span><input id="vRate" type="range" min="0.5" max="2" step="0.05" value="1"></label>
+        <label class="lbl"><span data-i="effect"></span><select id="vFx" class="inp"></select></label>
+      </div>
+      <p id="vNoVoice" class="note" data-i="noVoiceWarn" hidden></p>
+      <div class="row">
+        <button id="vSpeak" class="btn primary" data-i="speak"></button><button id="vStop" class="btn" data-i="stop"></button>
+        <button id="vAdd" class="btn" data-i="addVocal"></button><button id="vSing" class="btn" data-i="sing"></button>
+        <button id="vDesign" class="btn ai" data-i="designVoice"></button><button id="vToLip" class="btn" data-i="toLip"></button>
+      </div>
+      <p class="note small" data-i="speechNote"></p>
+    </div>
+    <div class="vcols">
+      <div class="panel"><div class="ph"><b data-i="designedVoices"></b></div><div id="designed" class="designed"></div></div>
+      <div class="panel">
+        <div class="ph"><b data-i="fxRack"></b></div>
+        <p class="note small" data-i="fxRackSub"></p>
+        <label class="drop sm"><input id="fxFile" type="file" accept="audio/*" hidden><u data-i="chooseFile"></u> <span id="fxName"></span></label>
+        <div class="row"><select id="fxPreset" class="inp"></select><button id="fxApply" class="btn primary" data-i="applyFx"></button><button id="fxPlay" class="btn" data-i="listen"></button></div>
+        <div class="row"><button id="fxLib" class="btn" data-i="toTrack"></button><button id="fxLip" class="btn" data-i="toLip"></button><button id="fxSave" class="btn" data-i="saveMp3"></button></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ LIP-SYNC ============ -->
+<section id="v-lipsync" class="view lipsync" hidden>
+  <div class="panel lip-stage">
+    <canvas id="lipCanvas" width="960" height="540"></canvas>
+    <div id="lipHint" class="lip-hint" data-i="lipHintT" hidden></div>
+  </div>
+  <aside class="panel lip-side">
+    <div class="ph"><b data-i="lipTitle"></b></div>
+    <p class="note small" data-i="lipSub"></p>
+    <label class="drop sm"><input id="lipFile" type="file" accept="image/*,video/*" hidden><b data-i="lipMedia"></b> · <u data-i="chooseFile"></u></label>
+    <label class="drop sm"><input id="lipAudio" type="file" accept="audio/*" hidden><b data-i="lipAudioF"></b> · <u data-i="chooseFile"></u></label>
+    <button id="lipMix" class="btn full" data-i="lipUseMix"></button>
+    <p id="lipSrc" class="note small"></p>
+    <label class="lbl"><span data-i="lipSize"></span><input id="lipSize" type="range" min="16" max="220" value="60"></label>
+    <label class="lbl"><span data-i="lipStyleL"></span><select id="lipStyle" class="inp"><option value="natural" data-i="natural"></option><option value="cartoon" data-i="cartoon"></option></select></label>
+    <div class="row"><button id="lipPlay" class="btn primary" data-i="lipStart"></button><button id="lipStop" class="btn" data-i="stop"></button></div>
+    <button id="lipRec" class="btn rec full"><i class="dot"></i><span data-i="lipRecord"></span></button>
+  </aside>
+</section>
+
+<!-- ============ AMY AI ============ -->
+<section id="v-ai" class="view ai" hidden>
+  <div class="panel hub">
+    <div class="hub-h"><div><h2 data-i="aiHub"></h2><p data-i="aiHubSub"></p></div></div>
+    <div class="ph"><b data-i="providers"></b></div>
+    <div id="providers" class="providers"></div>
+  </div>
+  <div class="ai-grid">
+    <div class="panel chat">
+      <div class="ph"><b data-i="producer"></b><small id="chatEngine"></small></div>
+      <div id="chatLog" class="chatlog" aria-live="polite"></div>
+      <div id="chatChips" class="chips"></div>
+      <form id="chatForm" class="chatform"><input id="chatIn" class="inp" data-pl="chatPh" autocomplete="off"><button id="chatSend" class="btn primary" data-i="send"></button></form>
+    </div>
+    <div class="ai-cards">
+      <div class="panel card">
+        <div class="ph"><b data-i="compose"></b></div>
+        <div class="grid2">
+          <label class="lbl"><span data-i="genre"></span><select id="cGenre" class="inp"></select></label>
+          <label class="lbl"><span data-i="mood"></span><select id="cMood" class="inp"><option value="calm" data-i="calm"></option><option value="normal" selected data-i="normal"></option><option value="energetic" data-i="energetic"></option></select></label>
+          <label class="lbl"><span data-i="root"></span><select id="cRoot" class="inp"></select></label>
+          <label class="lbl"><span data-i="scaleL"></span><select id="cScale" class="inp"></select></label>
+        </div>
+        <div class="row"><button id="btnCompose" class="btn primary" data-i="generate"></button><button id="btnSurprise" class="btn" data-i="surprise"></button></div>
+      </div>
+      <div class="panel card">
+        <div class="ph"><b data-i="autoMix"></b></div>
+        <p class="note small" data-i="autoMixSub"></p>
+        <button id="btnAutoMix2" class="btn primary" data-i="runMix"></button>
+        <div id="mixReport" class="report"></div>
+      </div>
+      <div class="panel card">
+        <div class="ph"><b data-i="autoArrange"></b></div>
+        <p class="note small" data-i="autoArrangeSub"></p>
+        <button id="btnArrange" class="btn primary" data-i="runArr"></button>
+      </div>
+      <div class="panel card">
+        <div class="ph"><b data-i="suggestions"></b></div>
+        <ul id="suggest" class="suggest"></ul>
+      </div>
+      <div class="panel card">
+        <div class="ph"><b data-i="forge"></b></div>
+        <p class="note small" data-i="forgeSub"></p>
+        <div class="row"><select id="forgeKind" class="inp"><option value="any" data-i="any"></option><option value="kick">Kick</option><option value="snare">Snare</option><option value="hat">Hi-hat</option><option value="perc">Perc</option></select><button id="forgeBtn" class="btn primary" data-i="forge4"></button></div>
+        <label class="lbl"><span data-i="describe"></span><input id="forgeDesc" class="inp" data-pl="describePh"></label>
+        <button id="forgeAi" class="btn ai" data-i="designAi"></button>
+      </div>
+      <div class="panel card">
+        <div class="ph"><b data-i="analyze"></b></div>
+        <p class="note small" data-i="analyzeSub"></p>
+        <label class="drop sm"><input id="anFile" type="file" accept="audio/*" hidden><u data-i="chooseFile"></u></label>
+        <div id="anOut"></div>
+        <div id="anActions" class="row" hidden><button id="anClean" class="btn primary" data-i="clean"></button><button id="anDeck" class="btn" data-i="toDeck"></button><button id="anLib" class="btn" data-i="toTrack"></button><button id="anSave" class="btn" data-i="saveMp3"></button></div>
+      </div>
+    </div>
+  </div>
+</section>
+</main>
+<div id="toasts" class="toasts" aria-live="polite"></div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/lamejs/1.2.1/lame.min.js"></script>
+<script src="js/engine.js"></script>
+<script src="js/data.js"></script>
+<script src="js/fx.js"></script>
+<script src="js/vocals.js"></script>
+<script src="js/studio.js"></script>
+<script src="js/dj.js"></script>
+<script src="js/voices.js"></script>
+<script src="js/lipsync.js"></script>
+<script src="js/ai.js"></script>
+<script src="js/app.js"></script>
+<script src="js/i18n-de.js"></script>
+<script src="js/update.js"></script>
+<script>document.addEventListener('DOMContentLoaded',()=>fillFxSelects());</script>
+</body>
+</html>

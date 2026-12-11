@@ -1,0 +1,17 @@
+{
+  "name": "amifit-voice-studio-mobile",
+  "version": "1.0.0",
+  "private": true,
+  "scripts": {
+    "prepare-www": "python3 ../tools/build_web.py && rm -rf www && cp -r ../web www"
+  },
+  "dependencies": {
+    "@capacitor/core": "^7.0.0",
+    "@capacitor/android": "^7.0.0",
+    "@capacitor/ios": "^7.0.0"
+  },
+  "devDependencies": {
+    "@capacitor/cli": "^7.0.0",
+    "@capacitor/assets": "^3.0.5"
+  }
+}
