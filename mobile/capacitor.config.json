@@ -3,7 +3,7 @@
   "appName": "Amifit voice Studio",
   "webDir": "www",
   "server": {
-    "url": "https://adamsteelinfo33-lgtm.github.io/amifit-voice-studio/",
+    "url": "https://adamsteelinfo33-lgtm.github.io/Amifit-voice-studio/",
     "cleartext": false,
     "androidScheme": "https"
   },
