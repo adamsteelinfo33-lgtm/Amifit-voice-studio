@@ -18,8 +18,7 @@ jobs:
           npm install
           npm run prepare-www
           npx cap add android
-          mkdir -p assets && cp icon.png assets/icon-only.png && cp icon.png assets/icon-foreground.png && cp icon.png assets/splash.png
-          npx capacitor-assets generate --android --iconBackgroundColor '#0b0d12' --splashBackgroundColor '#0b0d12' || true
+          npx capacitor-assets generate --android --iconBackgroundColor '#0b0d12' --splashBackgroundColor '#0b0d12'
           sed -i 's#<uses-permission android:name="android.permission.INTERNET" />#<uses-permission android:name="android.permission.INTERNET" />\n    <uses-permission android:name="android.permission.RECORD_AUDIO" />\n    <uses-permission android:name="android.permission.MODIFY_AUDIO_SETTINGS" />\n    <uses-permission android:name="android.permission.CAMERA" />#' android/app/src/main/AndroidManifest.xml
           npx cap sync android
           cd android && ./gradlew assembleDebug

@@ -5,7 +5,10 @@
   "private": true,
   "description": "Amifit voice Studio desktop app",
   "main": "main.js",
-  "author": "Amifit",
+  "author": {
+    "name": "Amifit",
+    "email": "noreply@users.noreply.github.com"
+  },
   "scripts": {
     "start": "electron .",
     "dist": "electron-builder --publish never"
@@ -48,7 +51,9 @@
         "AppImage",
         "deb"
       ],
-      "category": "Audio"
+      "category": "Audio",
+      "maintainer": "Amifit <noreply@users.noreply.github.com>"
     }
-  }
+  },
+  "homepage": "https://github.com/adamsteelinfo33-lgtm/Amifit-voice-studio"
 }
