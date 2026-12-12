@@ -15,13 +15,43 @@ function load() { try { const s = localStorage.getItem('amy.project.v2'); if (s)
 
 /* ---------- Audio graph ---------- */
 function ensureCtx() {
-  if (ctx) { if (ctx.state === 'suspended') ctx.resume(); return ctx; }
+  if (ctx) { unlockAudio(); return ctx; }
   ctx = new (window.AudioContext || window.webkitAudioContext)({ latencyHint: 'interactive' });
+  ctx.onstatechange = () => { if (ctx.state !== 'running' && ctx.state !== 'closed' && !document.hidden) unlockAudio(); };
+  unlockAudio();
   MIX = buildMixer(ctx, P, true);
   DJ.init();
   requestAnimationFrame(drawLoop);
   return ctx;
 }
+/* Sound unlock for phones and installed apps.
+   - iPhone/iPad: Web Audio follows the silent (ring/mute) switch, while spoken voices do not, so music was silent
+     but voices still played. Telling Safari this is a media app (audioSession 'playback') and keeping a silent
+     HTML audio element playing moves the page into the media channel, which ignores the switch.
+   - Every browser: the AudioContext may start or fall back to 'suspended'/'interrupted' (other app, call, screen lock);
+     it is resumed on every tap/key and when the page comes back. */
+let silentEl = null;
+function silentWavUrl() {
+  const sr = 8000, n = sr / 2, b = new ArrayBuffer(44 + n * 2), v = new DataView(b), w = (o, s) => [...s].forEach((ch, i) => v.setUint8(o + i, ch.charCodeAt(0)));
+  w(0, 'RIFF'); v.setUint32(4, 36 + n * 2, true); w(8, 'WAVEfmt '); v.setUint32(16, 16, true); v.setUint16(20, 1, true); v.setUint16(22, 1, true);
+  v.setUint32(24, sr, true); v.setUint32(28, sr * 2, true); v.setUint16(32, 2, true); v.setUint16(34, 16, true); w(36, 'data'); v.setUint32(40, n * 2, true);
+  return URL.createObjectURL(new Blob([b], { type: 'audio/wav' }));
+}
+function unlockAudio() {
+  try { if (navigator.audioSession && navigator.audioSession.type !== 'playback') navigator.audioSession.type = 'playback'; } catch (e) { }
+  if (/iPhone|iPad|iPod|Macintosh/.test(navigator.userAgent) && 'ontouchend' in document) {
+    try {
+      if (!silentEl) { silentEl = document.createElement('audio'); silentEl.setAttribute('playsinline', ''); silentEl.setAttribute('x-webkit-airplay', 'deny'); silentEl.preload = 'auto'; silentEl.loop = true; silentEl.src = silentWavUrl(); }
+      if (silentEl.paused) silentEl.play().catch(() => { });
+    } catch (e) { }
+  }
+  if (!ctx) return;
+  if (ctx.state !== 'running' && ctx.state !== 'closed') ctx.resume().catch(() => { });
+  try { const s = ctx.createBufferSource(); s.buffer = ctx.createBuffer(1, 1, ctx.sampleRate); s.connect(ctx.destination); s.start(0); } catch (e) { }
+}
+['pointerdown', 'touchend', 'keydown', 'click'].forEach(ev => addEventListener(ev, () => { if (ctx && ctx.state !== 'running') unlockAudio(); }, { capture: true, passive: true }));
+document.addEventListener('visibilitychange', () => { if (!document.hidden && ctx && ctx.state !== 'running') unlockAudio(); });
+addEventListener('pageshow', () => { if (ctx && ctx.state !== 'running') unlockAudio(); });
 /* Same mixer is built for live playback and for offline export */
 function buildMixer(c, proj, live, raw) {
   const M = { tracks: {}, c };
@@ -123,6 +153,7 @@ function play() {
   ensureCtx(); if (SEQ.playing) return;
   SEQ.playing = true; SEQ.g = SEQ.song ? (SEQ.startBar || 0) * P.spb : 0; SEQ.next = ctx.currentTime + 0.06;
   SEQ.timer = setInterval(tick, 25); tick(); $('#btnPlay').classList.add('on');
+  setTimeout(() => { if (SEQ.playing && ctx.state !== 'running') { unlockAudio(); toast(t('tapForSound'), 'warn'); } }, 900);
 }
 function stop() {
   SEQ.playing = false; clearInterval(SEQ.timer); SEQ.queue = []; $('#btnPlay').classList.remove('on');
@@ -132,6 +163,8 @@ function stop() {
 }
 function tick() {
   const sd = stepDur(P);
+  if (ctx.state !== 'running') return; // wait for the audio device instead of piling up notes
+  if (SEQ.next < ctx.currentTime - 0.25) SEQ.next = ctx.currentTime + 0.03; // resumed after a pause: don't fire a burst of old notes
   while (SEQ.next < ctx.currentTime + 0.12) {
     if (SEQ.song && Math.floor(SEQ.g / P.spb) >= songBars(P)) SEQ.g = 0;
     const sw = (SEQ.g % 2) ? P.swing * sd * 0.66 : 0;

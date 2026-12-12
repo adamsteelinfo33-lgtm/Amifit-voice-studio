@@ -2,6 +2,7 @@
    reaches this app on the next launch (and through the in-app "update" bar while it is open).
    Without internet it opens the copy bundled at build time. */
 const { app, BrowserWindow, shell, session } = require('electron');
+app.commandLine.appendSwitch('autoplay-policy', 'no-user-gesture-required');
 const path = require('path'), fs = require('fs');
 const URL_LIVE = fs.readFileSync(path.join(__dirname, 'app-url.txt'), 'utf8').trim();
 const OFFLINE = path.join(__dirname, 'offline', 'index.html');
