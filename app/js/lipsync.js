@@ -96,7 +96,7 @@ const LIPSYNC = {
     if (this.src === 'buffer' && this.buf) {
       try { this.node && this.node.stop(); } catch (e) { }
       const s = ctx.createBufferSource(); s.buffer = this.buf; const an = ctx.createAnalyser(); an.fftSize = 1024; s.connect(an); an.connect(MIX.bus);
-      if (this.recDest) an.connect(this.recDest);
+      /* no direct link to recDest: the recorder already taps MIX.out, which carries this source (avoids doubled audio) */
       s.start(); this.node = s; this.an = an; s.onended = () => { if (this.node === s) { this.an = null; this.open = 0; } };
     } else if (this.src === 'speech' && this.speech) VOICES.speakPhrase(this.speech);
     else if (this.src !== 'mix') toast(t('lipNeedSrc'), 'warn');
@@ -198,13 +198,14 @@ const LIPSYNC = {
     if (!this.cv.captureStream || !window.MediaRecorder) return toast(t('recUnsupported'), 'warn');
     ensureCtx();
     if (this.rec && this.rec.state === 'recording') { this.rec.stop(); return; }
+    if (this.src === 'speech') toast(t('vpLipSpeechRec'), 'warn');
     const vs = this.cv.captureStream(30); this.recDest = ctx.createMediaStreamDestination();
     MIX.out.connect(this.recDest);
     const stream = new MediaStream([...vs.getVideoTracks(), ...this.recDest.stream.getAudioTracks()]);
     const mime = ['video/webm;codecs=vp9,opus', 'video/webm;codecs=vp8,opus', 'video/webm'].find(m => MediaRecorder.isTypeSupported(m));
     const chunks = []; this.rec = new MediaRecorder(stream, mime ? { mimeType: mime } : undefined);
     this.rec.ondataavailable = e => e.data.size && chunks.push(e.data);
-    this.rec.onstop = () => { $('#lipRec').classList.remove('on'); try { MIX.out.disconnect(this.recDest); } catch (e) { } const blob = new Blob(chunks, { type: 'video/webm' }); saveFile('amy-lipsync.webm', blob); };
+    this.rec.onstop = () => { $('#lipRec').classList.remove('on'); try { MIX.out.disconnect(this.recDest); } catch (e) { } this.recDest = null; const blob = new Blob(chunks, { type: 'video/webm' }); saveFile('amy-lipsync.webm', blob); };
     this.rec.start(); $('#lipRec').classList.add('on'); this.start(); toast(t('recStarted'));
   },
 };

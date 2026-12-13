@@ -205,7 +205,7 @@
     const vca = G(c, 1); chain(io.input, vca, io.wet);
     const pat = GATE_PATS[clamp(Math.round(p.pat), 0, GATE_PATS.length - 1)], beatsPer = divBeats(clamp(Math.round(p.div), 0, 2)), depth = p.depth;
     const shape = (x, per) => { const n = pat.length, pos = x * n, k = Math.floor(pos), fr = pos - k, edge = Math.min(0.003 / (per / n), 0.2), on = pat[k], prev = pat[(k + n - 1) % n];
-      const lvl = o => o ? 0 : -depth; return fr < edge ? lvl(prev) + (lvl(on) - lvl(prev)) * (fr / edge) : (fr > 1 - edge * 0.5 && !on ? lvl(on) : lvl(on)); };
+      const lvl = o => o ? 0 : -depth; return fr < edge ? lvl(prev) + (lvl(on) - lvl(prev)) * (fr / edge) : lvl(on); }; // short ramp at each slot edge: no clicks
     const E = loopEnv(c, vca.gain, beatsPer * pat.length, shape, io.osc);
     return registerSynced(c, { retempo: bpm => E.sync(bpm) });
   };
@@ -255,30 +255,31 @@
 
   /* ---------- DJ FX pads ---------- */
   const PADS = {
-    busy: {},
+    busy: {}, // per deck + kind: 'stop' (echo-out / brake end the deck) and 'sweep' run independently
     deck(id) { if (typeof DJ === 'undefined') return null; if (!liveCtx()) { try { ensureCtx(); } catch (e) { return null; } } const d = DJ.decks && DJ.decks[id]; if (!d || !d.buf || !d.playing) { try { toast(tr('padNeedPlay'), 'warn'); } catch (e) { } return null; } return d; },
     beat(d) { return 60 / DJ.bpm(d); },
     echoOut(id) {
-      const d = this.deck(id); if (!d || this.busy[id]) return; this.busy[id] = 1;
-      const c = ctx, now = c.currentTime, b = this.beat(d), trim0 = d.trim.gain.value, fb0 = d.echoFb.gain.value, send0 = d.echoSend.gain.value;
+      const d = this.deck(id); if (!d || this.busy[id + 'stop']) return; this.busy[id + 'stop'] = 1;
+      const c = ctx, now = c.currentTime, b = this.beat(d), src = d.src, trim0 = d.trim.gain.value, fb0 = d.echoFb.gain.value, send0 = d.echoSend.gain.value;
       d.echo.delayTime.setTargetAtTime(Math.min(1.9, b * 0.75), now, 0.01);
       d.echoSend.gain.cancelScheduledValues(now); d.echoSend.gain.setTargetAtTime(0.85, now, 0.01);
       d.echoFb.gain.cancelScheduledValues(now); d.echoFb.gain.setTargetAtTime(0.62, now, 0.02);
       d.trim.gain.cancelScheduledValues(now); d.trim.gain.setTargetAtTime(0, now + b, b * 0.12); // dry signal out after one beat, echo tail rings on
       setTimeout(() => {
-        const n2 = ctx.currentTime; DJ.pause(id);
+        const n2 = ctx.currentTime; if (d.src === src) DJ.pause(id); // the user may have restarted the deck meanwhile
         d.trim.gain.cancelScheduledValues(n2); d.trim.gain.setTargetAtTime(trim0, n2, 0.01);
-        d.echoSend.gain.setTargetAtTime(send0, n2, 0.02); d.echoFb.gain.setTargetAtTime(fb0, n2 + b * 4, 0.3);
-        this.busy[id] = 0;
+        d.echoSend.gain.cancelScheduledValues(n2); d.echoSend.gain.setTargetAtTime(send0, n2, 0.02);
+        d.echoFb.gain.cancelScheduledValues(n2); d.echoFb.gain.setTargetAtTime(fb0, n2 + b * 4, 0.3);
+        this.busy[id + 'stop'] = 0;
       }, (b * 9) * 1000);
     },
     sweep(id) {
-      const d = this.deck(id); if (!d || this.busy[id]) return; this.busy[id] = 1;
+      const d = this.deck(id); if (!d || this.busy[id + 'sweep']) return; this.busy[id + 'sweep'] = 1;
       const now = ctx.currentTime, b = this.beat(d), hp0 = Math.max(10, d.hp.frequency.value), end = now + b * 8;
       const f = d.hp.frequency, q = d.hp.Q;
       f.cancelScheduledValues(now); f.setValueAtTime(hp0, now); f.exponentialRampToValueAtTime(Math.max(hp0, 2200), end); f.setTargetAtTime(hp0, end, 0.015);
       q.cancelScheduledValues(now); q.setTargetAtTime(5, now, 0.3); q.setTargetAtTime(0.9, end, 0.02);
-      setTimeout(() => { this.busy[id] = 0; }, b * 8000 + 100);
+      setTimeout(() => { this.busy[id + 'sweep'] = 0; }, b * 8000 + 100);
     },
     rollOn(id, frac) {
       const d = this.deck(id); if (!d || d._roll) return;
@@ -300,12 +301,12 @@
       DJ.seek(id, target);
     },
     brake(id) {
-      const d = this.deck(id); if (!d || this.busy[id]) return; this.busy[id] = 1;
+      const d = this.deck(id); if (!d || this.busy[id + 'stop']) return; this.busy[id + 'stop'] = 1;
       const T0 = 1.1, now = ctx.currentTime, r = d.rate, p0 = DJ.pos(d), src = d.src, trim0 = d.trim.gain.value;
       const pr = src.playbackRate; pr.cancelScheduledValues(now); pr.setValueAtTime(r, now); pr.linearRampToValueAtTime(0.001, now + T0);
       d.trim.gain.cancelScheduledValues(now); d.trim.gain.setTargetAtTime(0, now + T0 - 0.15, 0.04);
       setTimeout(() => {
-        this.busy[id] = 0; if (d.src !== src) return;
+        this.busy[id + 'stop'] = 0; if (d.src !== src) return;
         DJ.pause(id);
         let off = p0 + r * T0 / 2; if (d.loop && off > d.loop.e) off = d.loop.s + ((off - d.loop.s) % (d.loop.e - d.loop.s));
         d.offset = clamp(off, 0, d.buf.duration - 0.05);

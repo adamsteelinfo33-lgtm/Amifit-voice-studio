@@ -137,7 +137,7 @@ const AIP = {
     const rms = new Float32Array(frames), pitch = new Float32Array(frames), d = new Float32Array(tauMax + 1);
     for (let fr = 0; fr < frames; fr++) { const o = fr * hop; let e = 0; for (let j = 0; j < W; j++) e += y[o + j] * y[o + j]; rms[fr] = Math.sqrt(e / W); }
     const sorted = Array.from(rms).sort((a, b) => a - b), floor = sorted[Math.floor(frames * 0.2)] || 0, top = sorted[Math.floor(frames * 0.98)] || 0;
-    const gate = Math.max(0.006, floor * 2.5, top * 0.08);
+    const gate = Math.max(0.006, top * 0.08, Math.min(floor * 2.5, top * 0.25)); // floor term capped: a take with no silence must still pass
     for (let fr = 0; fr < frames; fr++) {
       pitch[fr] = 0; if (rms[fr] < gate) continue;
       const o = fr * hop;
@@ -154,13 +154,14 @@ const AIP = {
     const sm = new Float32Array(frames);
     for (let i = 0; i < frames; i++) { if (!pitch[i]) continue; const w = []; for (let k = -2; k <= 2; k++) { const v = pitch[i + k]; if (v) w.push(v); } w.sort((a, b) => a - b); sm[i] = w[Math.floor(w.length / 2)]; }
     const med = a => { const s = [...a].sort((p, q) => p - q); return s[Math.floor(s.length / 2)]; };
+    // a note continues while the pitch stays near its onset pitch, so a glide splits into steps
     const notes = [], minF = 6; let cur = null, gap = 0;
     const close = () => { if (cur && cur.p.length >= minF) notes.push({ t: cur.s * hop / sr2, dur: cur.p.length * hop / sr2, m: med(cur.p), e: cur.e / cur.p.length }); cur = null; };
     for (let i = 0; i < frames; i++) {
       const v = sm[i];
       if (!v) { if (cur && ++gap > 2) close(); continue; }
       gap = 0;
-      if (cur && Math.abs(v - med(cur.p.slice(-8))) < 0.8) { cur.p.push(v); cur.e += rms[i]; }
+      if (cur && Math.abs(v - med(cur.p.slice(0, 8))) < 0.8) { cur.p.push(v); cur.e += rms[i]; }
       else { close(); cur = { s: i, p: [v], e: rms[i] }; }
     }
     close();
@@ -188,8 +189,8 @@ const AIP = {
     }
     return { notes, count, dropped };
   },
-  humAnalyze(x, sr) {
-    const raw = this.detectNotes(x, sr);
+  humAnalyze(x, sr, pre) {
+    const raw = pre || this.detectNotes(x, sr);
     this.hum.raw = raw;
     if (!raw.length) { this.hum.notes = null; this.humStatus(t('humNone')); $('#aipHumWrite') && ($('#aipHumWrite').disabled = true); return raw; }
     const q = this.quantize(raw, this.humOpts());
@@ -600,10 +601,7 @@ const AIP = {
       if (btn.dataset.a === 'track') { ensureCtx(); this.addEvoTrack(it); }
     });
   },
-  humAnalyze2() {
-    const q = this.quantize(this.hum.raw, this.humOpts()); this.hum.notes = q;
-    if ($('#aipHumWrite')) $('#aipHumWrite').disabled = !q.count;
-  },
+  humAnalyze2() { if (this.hum.raw) this.humAnalyze(null, 0, this.hum.raw); },
 };
 
 /* ---------- Hooks into the existing hub (wrappers; ai.js stays unchanged) ---------- */
