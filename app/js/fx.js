@@ -51,6 +51,9 @@ const FXDEF = {
   delay: { fa: 'دیلی پینگ‌پنگ', en: 'Ping-pong delay', de: 'Ping-Pong-Delay', p: { time: [0.05, 1, 0.375], fb: [0, 0.9, 0.4], tone: [800, 12000, 4000], mix: [0, 1, 0.3] } },
   reverb: { fa: 'ریورب', en: 'Reverb', de: 'Hall', p: { type: [0, 5, 3], mix: [0, 1, 0.3] } },
 };
+/* Extension point: extra insert types (engine_plus.js) add a FXDEF entry plus a builder here.
+   builder(c, p, io) wires io.input → io.wet (and may use io.dry/io.mix/io.osc); may return extra fields (e.g. retempo). */
+const FX_EXT = {};
 function fxName(type) { const d = FXDEF[type]; return d[LANG] || d.en; }
 function lfo(c, rate, depth, param, nodes) { const o = O(c, 'sine', rate), g = G(c, depth); o.connect(g); g.connect(param); o.start(); nodes.push(o); return { o, g }; }
 function makeInsert(c, fx) {
@@ -86,7 +89,8 @@ function makeInsert(c, fx) {
     chain(input, mono, dl); chain(dl, dr); dl.connect(sp, 0, 0); dr.connect(sp, 0, 1); chain(dr, tone, hp, fb, dl); sp.connect(wet);
   }
   if (T === 'reverb') { mix(p.mix); const cv = c.createConvolver(); cv.buffer = makeIR(c, Object.keys(REVERBS)[Math.round(p.type)] || 'hall'); chain(input, F(c, 'highpass', 150), cv, wet); }
-  return { input, output, osc };
+  let ext = null; if (FX_EXT[T]) { try { ext = FX_EXT[T](c, p, { input, output, dry, wet, mix, osc }); } catch (e) { console.warn('fx', T, e); dry.gain.value = 1; wet.gain.value = 0; } }
+  return { input, output, osc, ...(ext || {}) };
 }
 /* Insert chain on a channel: in → [inserts…] → autoFilter → out */
 function buildInserts(c, ch, tr) {
