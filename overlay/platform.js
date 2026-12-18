@@ -22,7 +22,13 @@
     bar.innerHTML = '<span></span><button class="btn"></button>';
     bar.querySelector('span').textContent = s()[0] + (v.version ? ' · v' + v.version : '');
     const b = bar.querySelector('button'); b.textContent = s()[1];
-    b.onclick = async () => { try { const rs = await navigator.serviceWorker?.getRegistrations?.(); for (const x of rs || []) await x.update(); const ks = await caches.keys(); await Promise.all(ks.map(k => caches.delete(k))); } catch (e) { } location.reload(); };
+    b.onclick = async () => {
+      try {
+        const registration = await navigator.serviceWorker?.getRegistration?.();
+        await registration?.update();
+      } catch (e) { /* Reload can still fetch the latest page. */ }
+      location.reload();
+    };
     document.body.appendChild(bar);
   }
   addEventListener('focus', check); document.addEventListener('visibilitychange', () => { if (!document.hidden) check(); });
