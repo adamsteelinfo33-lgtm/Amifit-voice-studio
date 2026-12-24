@@ -113,7 +113,7 @@ function playStep(c, M, proj, g, t, songMode) {
   let sec = null, bar = Math.floor(g / proj.spb);
   if (songMode) { const r = sectionAt(proj, bar); if (!r) return; sec = r; if (g % proj.spb === 0 && bar === r.startBar) sectionFx(c, M, proj, r, t); }
   const kickHit = [];
-  for (const tr of proj.tracks) {
+  for (const tr of proj.tracks) { try {
     if (sec && sec.s.on[tr.id] === false) continue;
     const ch = M.tracks[tr.id]; if (!ch) continue;
     if (tr.auto && tr.auto.param !== 'off' && tr.auto.vals) {
@@ -134,7 +134,7 @@ function playStep(c, M, proj, g, t, songMode) {
       const delay = Math.max(0, (t - c.currentTime) * 1000);
       setTimeout(() => VOICES.speakPhrase(tr.phrase), delay);
     }
-  }
+  } catch (e) { audioError(tr, e); } } // one broken track must not silence the whole song
   if (kickHit.length && proj.sidechain !== false) for (const tr of proj.tracks) if (tr.duck && M.tracks[tr.id]) { const p = M.tracks[tr.id].duck.gain; p.cancelScheduledValues(t); p.setValueAtTime(0.35, t); p.setTargetAtTime(1, t + 0.01, 0.07); }
 }
 function sectionFx(c, M, proj, r, t) {
@@ -147,6 +147,11 @@ function sectionFx(c, M, proj, r, t) {
   }
 }
 
+const AUDIO_ERRS = [];
+function audioError(tr, e) {
+  const msg = (tr ? (tr.name || tr.id) + ': ' : '') + (e && e.message || e);
+  if (AUDIO_ERRS.length < 20 && !AUDIO_ERRS.includes(msg)) { AUDIO_ERRS.push(msg); console.warn('[audio]', msg); }
+}
 /* ---------- Live scheduler ---------- */
 const SEQ = { playing: false, g: 0, next: 0, timer: null, queue: [], song: false, rec: null };
 function play() {
