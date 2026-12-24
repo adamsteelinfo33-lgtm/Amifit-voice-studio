@@ -95,6 +95,10 @@ const VOICES = {
     const fx = VOICE_FX[Math.floor(r() * VOICE_FX.length)][0];
     const names = ['Nova', 'Aria', 'Kian', 'Leyla', 'Orion', 'Sima', 'Atlas', 'Mina', 'Rumi', 'Zara', 'Dara', 'Luna'];
     const d = { name: names[Math.floor(r() * names.length)] + '-' + Math.floor(r() * 90 + 10), desc: `${tr[0]} · ${nmFx(fx)}`, lang: this.lang, voiceURI: vs.length ? vs[Math.floor(r() * vs.length)].voiceURI : '', pitch: +(tr[1] * (0.9 + r() * 0.2)).toFixed(2), rate: +(tr[2] * (0.92 + r() * 0.16)).toFixed(2), fx, formant: { shift: 0.8 + r() * 0.5, vib: 3 + r() * 25, breath: r() * 0.3 } };
+    return this.addDesigned(d);
+  },
+  /* Shared by the random designer and voices_plus.js (random 2.0 / voice from description) */
+  addDesigned(d) {
     this.designed.unshift(d); this.designed = this.designed.slice(0, 24);
     try { localStorage.setItem('amy.voices', JSON.stringify(this.designed)); } catch (e) { }
     this.render(); toast(t('voiceCreated') + ': ' + d.name);
@@ -125,6 +129,8 @@ function vowelSeq(text) {
 }
 /* ---------- Vocal FX rack: process any audio file (your recording, TTS export, ElevenLabs file …) ---------- */
 async function processVoice(buf, fx) {
+  /* Extension hook (voices_plus.js): extra offline voice FX register in VOICE_FX_EXT and return a rendered buffer */
+  if (typeof VOICE_FX_EXT !== 'undefined' && VOICE_FX_EXT[fx]) return matchLevel(buf, await VOICE_FX_EXT[fx](buf));
   const sr = buf.sampleRate, rate = fx === 'chipmunk' ? 1.45 : fx === 'monster' ? 0.68 : fx === 'alien' ? 1.2 : fx === 'deep' ? 0.84 : fx === 'underwater' ? 0.97 : 1;
   const tail = ['cave', 'echo', 'stadium'].includes(fx) ? 2.8 : 0.4, len = buf.duration / rate + tail;
   const oc = new OfflineAudioContext(2, Math.ceil(len * sr), sr);
@@ -150,8 +156,10 @@ async function processVoice(buf, fx) {
   if (fx === 'echo') { const d = oc.createDelay(1), fb = G(oc, 0.45); d.delayTime.value = 0.32; node.connect(d); chain(d, fb, d); d.connect(out); }
   if (fx === 'chorus') { [0.012, 0.019].forEach((dt, i) => { const d = oc.createDelay(0.1); d.delayTime.value = dt; const l = O(oc, 'sine', 0.6 + i * 0.3), lg = G(oc, 0.003); chain(l, lg); lg.connect(d.delayTime); l.start(); const g = G(oc, 0.6); chain(node, d, g, out); }); }
   s.start(0.01);
-  const res = await oc.startRendering();
-  /* Level-match to the source (distortion stages add a lot of gain) and keep peaks under 0.95 */
+  return matchLevel(buf, await oc.startRendering());
+}
+/* Level-match a processed buffer to its source (distortion stages add a lot of gain) and keep peaks under 0.95 */
+function matchLevel(buf, res) {
   const rms = b => { let e = 0, n = 0; for (let c = 0; c < b.numberOfChannels; c++) { const d = b.getChannelData(c); for (let i = 0; i < d.length; i += 4) { e += d[i] * d[i]; n++; } } return Math.sqrt(e / Math.max(1, n)); };
   let pk = 0; for (let c = 0; c < res.numberOfChannels; c++) { const d = res.getChannelData(c); for (let i = 0; i < d.length; i++) pk = Math.max(pk, Math.abs(d[i])); }
   const r0 = rms(buf), r1 = rms(res); let g = r1 > 1e-6 ? Math.max(r0, 0.05) / r1 : 1; if (pk * g > 0.95) g = 0.95 / pk;
